@@ -54,19 +54,23 @@ s=s[:start]+""" private void navigateWithAd(Runnable navigate){
  }
 """ + s[end:]
 
-# Original native MediaStore save method has a unique successful-save counter.
-# The counter is the only code path where saving has completed successfully.
-# No ad is displayed before successful write or after an exception.
-# The existing preview dialog is not reopened or modified.
-needle="Toast.makeText(this,\"Imagen guardada\",Toast.LENGTH_SHORT).show();"
-if s.count(needle)!=1:
- print("DIAGNOSTIC SAVE CODE BEGIN",flush=True)
- for key in [" private void save(", " void save(", "successfulSaves", "MediaStore.Images.Media"]:
-  pos=s.find(key)
-  if pos>=0: print("MATCH",key,repr(s[max(0,pos-150):pos+2400]),flush=True)
- print("DIAGNOSTIC SAVE CODE END",flush=True)
-assert s.count(needle)==1,("save success toast",s.count(needle))
-s=s.replace(needle,needle+"\n   maybeShowSaveInterstitial();",1)
+# Attach after successful native saves on both Android 6-9 (legacy) and 10+.
+# One existing successful-save confirmation occurs in each implementation.
+import re
+for method, next_method in [
+ (" private void saveLegacy(", " private void save("),
+ (" private void save(", " private void share("),
+]:
+ begin=s.index(method)
+ end=s.index(next_method,begin+len(method))
+ block=s[begin:end]
+ success=r'Toast\.makeText\(this,"Imagen guardada[^"]*",Toast\.LENGTH_SHORT\)\.show\(\);'
+ if not re.search(success,block):
+  print("SAVE SUCCESS NOT FOUND",method,repr(block[-3400:]),flush=True)
+  raise AssertionError("Cannot anchor a successful save in "+method)
+ block,count=re.subn(success,lambda m:m.group(0)+"\n   maybeShowSaveInterstitial();",block)
+ assert count==1,(method,count)
+ s=s[:begin]+block+s[end:]
 # Ensure old navigation-triggered interstitial logic has been removed.
 assert "ready.show(this)" in s
 assert "navigationActions>=INTERSTITIAL_ACTIONS" not in s
