@@ -147,7 +147,7 @@ jobs:
         run: |
           python3 scripts/release_v239_interstitial.py
           grep -q 'INTERSTITIAL_ACTIONS=6' app/src/main/java/gratis/lazosdeluto/MainActivity.java
-          grep -q 'versionCode 31' app/build.gradle
+          grep -q 'versionCode 30' app/build.gradle
       - name: Apply 2.3.10 save-completion interstitials
         run: |
           python3 scripts/release_v2310_save_ads.py
