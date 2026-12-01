@@ -180,7 +180,7 @@ jobs:
         run: |
           grep -q 'minSdk 23' app/build.gradle
           grep -q 'targetSdk 36' app/build.gradle
-          grep -q 'versionCode 30' app/build.gradle
+          grep -q 'versionCode 31' app/build.gradle
           grep -q 'androidx.startup:startup-runtime:1.2.0' app/build.gradle
           grep -q "versionName '2.3.10'" app/build.gradle
           grep -q 'android.hardware.touchscreen.*required="false"' app/src/main/AndroidManifest.xml
