@@ -59,6 +59,12 @@ s=s[:start]+""" private void navigateWithAd(Runnable navigate){
 # No ad is displayed before successful write or after an exception.
 # The existing preview dialog is not reopened or modified.
 needle="Toast.makeText(this,\"Imagen guardada\",Toast.LENGTH_SHORT).show();"
+if s.count(needle)!=1:
+ print("DIAGNOSTIC SAVE CODE BEGIN",flush=True)
+ for key in [" private void save(", " void save(", "successfulSaves", "MediaStore.Images.Media"]:
+  pos=s.find(key)
+  if pos>=0: print("MATCH",key,repr(s[max(0,pos-150):pos+2400]),flush=True)
+ print("DIAGNOSTIC SAVE CODE END",flush=True)
 assert s.count(needle)==1,("save success toast",s.count(needle))
 s=s.replace(needle,needle+"\n   maybeShowSaveInterstitial();",1)
 # Ensure old navigation-triggered interstitial logic has been removed.
