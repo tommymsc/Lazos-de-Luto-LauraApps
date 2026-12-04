@@ -13,14 +13,21 @@ change(" private void navigateWithAd(Runnable navigate){\n  if(fullScreenActive)
  private void navigateWithAd(Runnable navigate){
   if(fullScreenActive)return;
   navigationActions=Math.min(INTERSTITIAL_ACTIONS,navigationActions+1);
+  if(navigationActions>=INTERSTITIAL_ACTIONS && showEligibleInterstitial(navigate))return;
   navigate.run();
-  if(navigationActions>=INTERSTITIAL_ACTIONS)maybeShowSaveInterstitial();
   scheduleInterstitial();
  }""")
+change(" private void maybeShowSaveInterstitial(){"," private void maybeShowSaveInterstitial(){showEligibleInterstitial(()->{});}\n private boolean showEligibleInterstitial(Runnable navigate){")
 change("if(fullScreenActive || openingScreen || consentFlowPending || !adsUsable())return;",
-       "if(fullScreenActive || openingScreen || consentFlowPending || !adsUsable() || sessionInterstitials>=4)return;")
+       "if(fullScreenActive || openingScreen || consentFlowPending || !adsUsable() || sessionInterstitials>=4)return false;")
 change("  long now=android.os.SystemClock.elapsedRealtime();\n  if(interstitial!=null && now-interstitialLoadedAt>=INTERSTITIAL_EXPIRY_MS)",
-       "  long now=android.os.SystemClock.elapsedRealtime();\n  if(now-adsSessionStartedAt<30000L)return;\n  if(interstitial!=null && now-interstitialLoadedAt>=INTERSTITIAL_EXPIRY_MS)")
+       "  long now=android.os.SystemClock.elapsedRealtime();\n  if(now-adsSessionStartedAt<30000L)return false;\n  if(interstitial!=null && now-interstitialLoadedAt>=INTERSTITIAL_EXPIRY_MS)")
+change("if(interstitial==null){scheduleInterstitial();return;}","if(interstitial==null){scheduleInterstitial();return false;}")
+change("if(lastFullscreenAt!=0L && now-lastFullscreenAt<CATEGORY_AD_COOLDOWN_MS)return;","if(lastFullscreenAt!=0L && now-lastFullscreenAt<CATEGORY_AD_COOLDOWN_MS)return false;")
+# Route the pending navigation through the existing completion handler.
+change("onAdDismissedFullScreenContent(){finishSaveInterstitial();}","onAdDismissedFullScreenContent(){finishNavigationAd(navigate);}")
+change('auditAd("Save interstitial failed "+err.getCode());finishSaveInterstitial();','auditAd("Interstitial failed "+err.getCode());finishNavigationAd(navigate);')
+change("try{ready.show(this);}catch(RuntimeException err){finishSaveInterstitial();}","try{ready.show(this);}catch(RuntimeException err){finishNavigationAd(navigate);}\n  return true;")
 change('    auditAd("Save interstitial shown");','    sessionInterstitials++;navigationActions=0;\n    auditAd("Eligible interstitial shown");')
 change("return !openingScreen && !consentFlowPending;","return !openingScreen && !consentFlowPending && sessionInterstitials<4;")
 p.write_text(s,encoding="utf-8")
