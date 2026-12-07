@@ -1,0 +1,222 @@
+name: QA Lazos 2.3.12 - APK only
+
+on:
+  push:
+    branches: [feature/lazos-v2312-localization-open]
+  workflow_dispatch:
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Validate Fragment report parser regressions
+        run: python3 tests/test_release_audit.py
+      - name: Unpack complete source if present
+        run: |
+          ZIP="LazosDeLuto50_GitHub.zip"
+          if [ ! -f "$ZIP" ] && [ -f "Lazos-de-Luto-2.0-50-Lazos-Publicacion-Fuente-Actualizado.zip" ]; then
+            ZIP="Lazos-de-Luto-2.0-50-Lazos-Publicacion-Fuente-Actualizado.zip"
+          fi
+          if test -f "$ZIP"; then
+            echo "Unpacking complete 50-design Android source archive"
+            unzip -o -q "$ZIP" -d .
+          else
+            echo "No complete source archive found; will validate assets."
+          fi
+          count=$(find app/src/main/assets/lazos -maxdepth 1 -name 'lazo_*.jpg' 2>/dev/null | wc -l)
+          echo "Image count: $count"
+          if [ "$count" -ne 50 ]; then
+            echo "::error::Missing actual 50 JPG assets! Upload the full source ZIP to the repository root."
+            exit 1
+          fi
+          test -s app/src/main/res/mipmap-xxxhdpi/ic_launcher.png || exit 1
+          grep -q 'versionCode 9' app/build.gradle || exit 1
+          grep -q "targetSdk 36" app/build.gradle || exit 1
+      - name: Apply redesigned home screen and messages
+        run: |
+          python3 scripts/upgrade_ui.py
+          python3 scripts/monetization_v22.py
+          grep -q 'private void enterCategory' app/src/main/java/gratis/lazosdeluto/MainActivity.java
+          grep -q 'versionCode 11' app/build.gradle
+          grep -q "targetSdk 36" app/build.gradle
+      - name: Enable Android 7-9 compatibility and bump release version
+        run: |
+          python3 scripts/compatibility_api23.py
+          grep -q 'minSdk 24' app/build.gradle
+          grep -q 'versionCode 13' app/build.gradle
+      - name: Restore Android 4.4+ device compatibility
+        run: |
+          python3 scripts/compatibility_api19.py
+          grep -q 'minSdk 19' app/build.gradle
+          grep -q 'versionCode 17' app/build.gradle
+      - name: Fix App Open start lifecycle and bump to version 2.2.7
+        run: |
+          python3 scripts/monetization_v227.py
+          grep -q 'versionCode 18' app/build.gradle
+          grep -q "versionName '2.2.7'" app/build.gradle
+          grep -q 'minSdk 19' app/build.gradle
+      - name: Improve interstitial preload / retry and bump to 2.2.8
+        run: |
+          python3 scripts/monetization_v228.py
+          grep -q 'versionCode 19' app/build.gradle
+          grep -q "versionName '2.2.8'" app/build.gradle
+          grep -q 'INTERSTITIAL_EXPIRY_MS' app/src/main/java/gratis/lazosdeluto/MainActivity.java
+      - name: Upgrade sunset AdMob SDK to supported v24.7.0
+        run: |
+          python3 scripts/monetization_v229_sdk.py
+          grep -q 'versionCode 20' app/build.gradle
+          grep -q "versionName '2.2.9'" app/build.gradle
+          grep -q 'minSdk 23' app/build.gradle
+      - name: Enable R8 and audit AndroidX Fragment for release 2.3.0
+        run: |
+          python3 scripts/optimize_release_v230.py
+          grep -q 'versionCode 21' app/build.gradle
+          grep -q "versionName '2.3.0'" app/build.gradle
+          grep -q 'minifyEnabled true' app/build.gradle
+          grep -q 'shrinkResources true' app/build.gradle
+          test -s app/proguard-rules.pro
+      - name: Prepare 2.3.1 code 22 with Fragment 1.9.1
+        run: |
+          python3 scripts/release_v231.py
+          grep -q 'versionCode 22' app/build.gradle
+          grep -q "versionName '2.3.1'" app/build.gradle
+          grep -q 'minSdk 23' app/build.gradle
+          grep -q 'targetSdk 36' app/build.gradle
+          grep -q 'minifyEnabled true' app/build.gradle
+          grep -q 'shrinkResources true' app/build.gradle
+      - name: Prepare 2.3.2 code 23 for edge-to-edge
+        run: |
+          python3 scripts/release_v232_edge.py
+          grep -q 'versionCode 23' app/build.gradle
+          grep -q "versionName '2.3.2'" app/build.gradle
+          grep -q 'androidx.core:core:1.17.0' app/build.gradle
+          grep -q 'WindowCompat.enableEdgeToEdge' app/src/main/java/gratis/lazosdeluto/MainActivity.java
+          grep -q 'WindowInsetsCompat.Type.displayCutout' app/src/main/java/gratis/lazosdeluto/MainActivity.java
+      - name: Prepare 2.3.3 code 24 to improve real ad impressions
+        run: |
+          python3 scripts/release_v233_ads.py
+          grep -q 'versionCode 24' app/build.gradle
+          grep -q "versionName '2.3.3'" app/build.gradle
+          grep -q 'bannerDock.addView(ad' app/src/main/java/gratis/lazosdeluto/MainActivity.java
+          grep -q 'now-adsSessionStartedAt>=60000L' app/src/main/java/gratis/lazosdeluto/MainActivity.java
+          grep -q 'CATEGORY_AD_COOLDOWN_MS=180000L' app/src/main/java/gratis/lazosdeluto/MainActivity.java
+      - name: Prepare 2.3.4 code 25 with AGP9 and manual edge-to-edge
+        run: |
+          python3 scripts/release_v234_edge_agp9.py
+          grep -q 'versionCode 25' app/build.gradle
+          grep -q "versionName '2.3.4'" app/build.gradle
+          grep -q 'LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS' app/src/main/java/gratis/lazosdeluto/MainActivity.java
+          ! grep -Eq '^[[:space:]]*androidx[.]core[.]view[.]WindowCompat[.]enableEdgeToEdge' app/src/main/java/gratis/lazosdeluto/MainActivity.java
+          grep -q "version '9.0.1'" build.gradle
+          grep -q 'shrinkResources true' app/build.gradle
+      - name: Apply 2.3.5 ad lifecycle fixes
+        run: |
+          python3 scripts/release_v235_ads.py
+          grep -q 'versionCode 26' app/build.gradle
+          grep -q 'adsUsable()' app/src/main/java/gratis/lazosdeluto/MainActivity.java
+      - name: Apply 2.3.6 startup hotfix
+        run: |
+          python3 scripts/release_v236_startup.py
+          grep -q 'versionCode 27' app/build.gradle
+          grep -q 'minifyEnabled false; shrinkResources false;' app/build.gradle
+      - name: Apply 2.3.7 ad efficiency and conservative R8
+        run: |
+          python3 scripts/release_v237_ads_r8.py
+          grep -q 'versionCode 28' app/build.gradle
+          grep -q 'minifyEnabled true; shrinkResources true;' app/build.gradle
+          grep -q 'getCurrentOrientationAnchoredAdaptiveBannerAdSize' app/src/main/java/gratis/lazosdeluto/MainActivity.java
+      - name: Apply 2.3.8 first-session App Open and R8 candidate
+        run: |
+          python3 scripts/release_v238_open.py
+          grep -q 'versionCode 29' app/build.gradle
+          grep -q 'maybeShowAppOpen' app/src/main/java/gratis/lazosdeluto/MainActivity.java
+          ! grep -Eq '^[[:space:]]*-dontoptimize' app/proguard-rules.pro
+      - name: Apply 2.3.9 navigation interstitials
+        run: |
+          python3 scripts/release_v239_interstitial.py
+          grep -q 'INTERSTITIAL_ACTIONS=6' app/src/main/java/gratis/lazosdeluto/MainActivity.java
+          grep -q 'versionCode 30' app/build.gradle
+      - name: Apply 2.3.10 save-completion interstitials
+        run: |
+          python3 scripts/release_v2310_save_ads.py
+          grep -q 'versionCode 31' app/build.gradle
+          grep -q "versionName '2.3.10'" app/build.gradle
+          grep -q 'maybeShowSaveInterstitial' app/src/main/java/gratis/lazosdeluto/MainActivity.java
+      - name: Apply 2.3.11 eligible interstitial frequency
+        run: |
+          python3 scripts/release_v2311_ads.py
+          grep -q 'versionCode 32' app/build.gradle
+          grep -q 'INTERSTITIAL_ACTIONS=3' app/src/main/java/gratis/lazosdeluto/MainActivity.java
+      - name: Apply 2.3.12 QA patch
+        run: |
+          python3 scripts/release_v2312_open_locale.py
+          grep -q 'versionCode 33' app/build.gradle
+          grep -q 'INTERSTITIAL_ACTIONS=3' app/src/main/java/gratis/lazosdeluto/MainActivity.java
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.1.0'
+      - name: Install Android SDK 36
+        run: |
+          SDKMGR="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          test -n "$SDKMGR" || { echo "Android sdkmanager not found"; exit 1; }
+          yes | "$SDKMGR" --licenses > /dev/null || true
+          "$SDKMGR" --install "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+      - name: Verify privacy and supported SDK versions
+        run: |
+          grep -q 'play-services-ads:25.4.0' app/build.gradle
+          grep -q 'user-messaging-platform:4.0.0' app/build.gradle
+          grep -q 'targetSdk 36' app/build.gradle
+          grep -q 'ACCESS_COARSE_LOCATION.*tools:node="remove"' app/src/main/AndroidManifest.xml
+          grep -q 'ACCESS_FINE_LOCATION.*tools:node="remove"' app/src/main/AndroidManifest.xml
+      - name: Verify Android SDK and production version
+        run: |
+          grep -q 'minSdk 23' app/build.gradle
+          grep -q 'targetSdk 36' app/build.gradle
+          grep -q 'versionCode 33' app/build.gradle
+          grep -q 'androidx.startup:startup-runtime:1.2.0' app/build.gradle
+          grep -q "versionName '2.3.12'" app/build.gradle
+          grep -q 'android.hardware.touchscreen.*required="false"' app/src/main/AndroidManifest.xml
+          grep -q 'android.hardware.faketouch.*required="false"' app/src/main/AndroidManifest.xml
+          grep -q 'android.hardware.screen.portrait.*required="false"' app/src/main/AndroidManifest.xml
+          grep -q 'Build.VERSION.SDK_INT>=23' app/src/main/java/gratis/lazosdeluto/MainActivity.java
+      - name: Audit resolved advertising SDK
+        run: |
+          set -o pipefail
+          gradle --no-daemon :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency com.google.android.gms:play-services-ads | tee ads-sdk-release.txt
+          grep -q 'com.google.android.gms:play-services-ads:25.4.0' ads-sdk-release.txt
+      - name: Preserve advertising SDK audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lazos-Ads-SDK-Audit
+          path: ads-sdk-release.txt
+      - name: Inspect resolved Fragment dependency in release
+        run: |
+          set -o pipefail
+          gradle --no-daemon :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency androidx.fragment:fragment | tee fragment-release-dependency-report.txt
+          python3 scripts/check_fragment_release.py fragment-release-dependency-report.txt
+      - name: Upload Fragment dependency audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lazos-Fragment-Dependency-Audit
+          path: fragment-release-dependency-report.txt
+          if-no-files-found: warn
+      - name: Build debug APK (Google test ad IDs)
+        run: gradle --no-daemon --stacktrace assembleDebug
+      - name: Upload APK 50
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lazos-de-Luto-2.3.12-CODIGO33-APK-PRUEBA-50
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
