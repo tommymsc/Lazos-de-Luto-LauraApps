@@ -260,3 +260,50 @@ v=g.read_text(encoding="utf-8")
 g.write_text(v.replace("versionCode 33","versionCode 34",1).replace("versionName '2.3.12'","versionName '2.3.13'",1),encoding="utf-8")
 print("2.3.13: Spanish, English and Portuguese language selector and localized messages")
 
+
+# 2.3.14: move the existing cross-promotion to a prominent position.
+s=p.read_text(encoding="utf-8")
+start=s.index(" private void showHome(){")
+end=s.index(" private void attachAd(){",start)
+home=s[start:end]
+a=home.index("  TextView promo=tile(")
+z=home.index("  promo.setOnClickListener(v->openEsquelas());",a)+len("  promo.setOnClickListener(v->openEsquelas());")
+home=home[:a]+home[z:]
+anchor='  root.addView(label(localText("50 diseños para honrar y recordar"),14));'
+assert home.count(anchor)==1
+home=home.replace(anchor,anchor+'''
+  LinearLayout esquelasCard=new LinearLayout(this);
+  esquelasCard.setOrientation(1);
+  esquelasCard.setPadding(dp(14),dp(12),dp(14),dp(12));
+  esquelasCard.setBackground(rounded(0xffefe6ee,16));
+  LinearLayout.LayoutParams esquelasParams=new LinearLayout.LayoutParams(-1,-2);
+  esquelasParams.setMargins(0,dp(8),0,dp(8));
+  root.addView(esquelasCard,esquelasParams);
+  TextView esquelasLabel=label(esquelasText(0),18);
+  esquelasLabel.setTypeface(null,1);
+  esquelasLabel.setTextColor(0xff493454);
+  esquelasCard.addView(esquelasLabel);
+  esquelasCard.addView(label(esquelasText(1),13));
+  Button esquelasButton=new Button(this);
+  esquelasButton.setText(esquelasText(2));
+  esquelasCard.addView(esquelasButton,new LinearLayout.LayoutParams(-1,-2));
+  esquelasButton.setOnClickListener(v->openEsquelas());
+''',1)
+s=s[:start]+home+s[end:]
+anchor=" private void openEsquelas(){"
+assert s.count(anchor)==1
+s=s.replace(anchor,''' private String esquelasText(int index){
+  String lang=selectedLanguage();
+  String[] es={"Esquelas y Avisos de Luto","Crea avisos personalizados con fotos y dedicatorias en nuestra otra app.","Ver Esquelas en Google Play"};
+  String[] en={"Memorial & Funeral Notices","Create personalized notices with photos and dedications in our other app.","View memorial notices on Google Play"};
+  String[] pt={"Avisos de Falecimento","Crie avisos personalizados com fotos e dedicatórias em nosso outro app.","Ver avisos no Google Play"};
+  return ("en".equals(lang)?en:"pt".equals(lang)?pt:es)[index];
+ }
+'''+anchor,1)
+assert s.count("esquelasButton.setOnClickListener(v->openEsquelas());")==1
+assert "INTERSTITIAL_ACTIONS=3" in s and "CATEGORY_AD_COOLDOWN_MS=45000L" in s
+p.write_text(s,encoding="utf-8")
+v=g.read_text(encoding="utf-8")
+assert v.count("versionCode 34")==1 and v.count("versionName '2.3.13'")==1
+g.write_text(v.replace("versionCode 34","versionCode 35",1).replace("versionName '2.3.13'","versionName '2.3.14'",1),encoding="utf-8")
+print("2.3.14: prominent localized Esquelas card; advertising code unchanged")
