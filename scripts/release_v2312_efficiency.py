@@ -15,6 +15,7 @@ change("  if(!adsUsable() || !interstitialOpportunity() || interstitial!=null ||
   if(interstitial!=null && now-interstitialLoadedAt>=INTERSTITIAL_EXPIRY_MS){
    interstitial=null;interstitialLoadedAt=0L;auditAd("Interstitial cache expired");
   }
+  if(!firstAdSession && navigationActions>=1)loadAppOpen();
   if(interstitial!=null)return;""")
 change("  long wait=Math.max(0L,nextInterstitialRetryAt-android.os.SystemClock.elapsedRealtime());", """  long wait=Math.max(0L,nextInterstitialRetryAt-now);
   wait=Math.max(wait,15000L-(now-adsSessionStartedAt));
@@ -32,11 +33,11 @@ change('auditAd("Interstitial failed "+err.getCode());','auditAd("Interstitial s
 change('try{ready.show(this);}catch(RuntimeException err){finishNavigationAd(navigate);}','try{ready.show(this);}catch(RuntimeException err){auditAd("Interstitial show exception "+err.getClass().getSimpleName());finishNavigationAd(navigate);}')
 # App Open: skip first launch per Google guidance, allow later genuine starts.
 change(' private void loadAppOpen(){',''' private boolean firstAdSession;
- private void loadAppOpen(){''')
+ private void loadAppOpen(){
+  if(firstAdSession)return;''')
 change('  if(!adsUsable() || consentFlowPending || fullScreenActive || openingAd==null)return;', '  if(firstAdSession || !adsUsable() || consentFlowPending || fullScreenActive || openingAd==null)return;')
 change('  auditAd("App Open request");','  final long requestedAt=android.os.SystemClock.elapsedRealtime();\n  auditAd("App Open request");')
 change('    auditAd("App Open loaded");','    openingRetryAt=0L;\n    auditAd("App Open loaded latencyMs="+(android.os.SystemClock.elapsedRealtime()-requestedAt));')
-change('    auditAd("App Open load failed code="+error.getCode()+" domain="+error.getDomain());','    auditAd("App Open load failed code="+error.getCode()+" domain="+error.getDomain());')
 change('  ConsentRequestParameters params=new ConsentRequestParameters.Builder().build();','''  android.content.SharedPreferences launchPrefs=getSharedPreferences("ads_lifecycle",MODE_PRIVATE);
   firstAdSession=!launchPrefs.getBoolean("seen_launch",false);
   launchPrefs.edit().putBoolean("seen_launch",true).apply();
