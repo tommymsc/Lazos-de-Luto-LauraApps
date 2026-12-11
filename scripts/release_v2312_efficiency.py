@@ -15,7 +15,7 @@ change("  if(!adsUsable() || !interstitialOpportunity() || interstitial!=null ||
   if(interstitial!=null && now-interstitialLoadedAt>=INTERSTITIAL_EXPIRY_MS){
    interstitial=null;interstitialLoadedAt=0L;auditAd("Interstitial cache expired");
   }
-  if(!firstAdSession && navigationActions>=1)loadAppOpen();
+  if(navigationActions>=1)loadAppOpen();
   if(interstitial!=null)return;""")
 change("  long wait=Math.max(0L,nextInterstitialRetryAt-android.os.SystemClock.elapsedRealtime());", """  long wait=Math.max(0L,nextInterstitialRetryAt-now);
   wait=Math.max(wait,15000L-(now-adsSessionStartedAt));
@@ -31,21 +31,21 @@ change('android.util.Log.d("LazosAds","Interstitial cached for a future category
 change('android.util.Log.w("LazosAds","Interstitial load failed, code="+error.getCode()+", retry in ms="+delayMs);','auditAd("Interstitial load failed code="+error.getCode()+" domain="+error.getDomain()+" retryMs="+delayMs);')
 change('auditAd("Interstitial failed "+err.getCode());','auditAd("Interstitial show failed code="+err.getCode()+" domain="+err.getDomain());')
 change('try{ready.show(this);}catch(RuntimeException err){finishNavigationAd(navigate);}','try{ready.show(this);}catch(RuntimeException err){auditAd("Interstitial show exception "+err.getClass().getSimpleName());finishNavigationAd(navigate);}')
-# App Open: skip first launch per Google guidance, allow later genuine starts.
-change(' private void loadAppOpen(){',''' private boolean firstAdSession;
- private void loadAppOpen(){
-  if(firstAdSession)return;''')
-change('  if(!adsUsable() || consentFlowPending || fullScreenActive || openingAd==null)return;', '  if(firstAdSession || !adsUsable() || consentFlowPending || fullScreenActive || openingAd==null)return;')
+# App Open: every eligible cold start, including first installation after consent.
 change('  auditAd("App Open request");','  final long requestedAt=android.os.SystemClock.elapsedRealtime();\n  auditAd("App Open request");')
 change('    auditAd("App Open loaded");','    openingRetryAt=0L;\n    auditAd("App Open loaded latencyMs="+(android.os.SystemClock.elapsedRealtime()-requestedAt));')
-change('  ConsentRequestParameters params=new ConsentRequestParameters.Builder().build();','''  android.content.SharedPreferences launchPrefs=getSharedPreferences("ads_lifecycle",MODE_PRIVATE);
-  firstAdSession=!launchPrefs.getBoolean("seen_launch",false);
-  launchPrefs.edit().putBoolean("seen_launch",true).apply();
-  if(firstAdSession)finishOpeningScreen();
-  ConsentRequestParameters params=new ConsentRequestParameters.Builder().build();''')
-# Do not initiate speculative warm App Open requests before any engagement.
-change('  if(!consentFlowPending)loadAppOpen();','  if(!consentFlowPending && !firstAdSession && navigationActions>=1)loadAppOpen();')
+change('  if(!consentFlowPending)loadAppOpen();','  if(!consentFlowPending && navigationActions>=1)loadAppOpen();')
 change('auditAd("App Open show failed "+error.getCode());','auditAd("App Open show failed code="+error.getCode()+" domain="+error.getDomain());')
+# Styled loading screen, bounded deadline; never wait indefinitely for fill.
+change('  mainHandler.postDelayed(()->{if(!fullScreenActive)finishOpeningScreen();},6500L);',"""  android.widget.ProgressBar loading=new android.widget.ProgressBar(this);
+  loading.setIndeterminate(true);
+  loading.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(0xff806b87));
+  android.widget.LinearLayout.LayoutParams lp=new android.widget.LinearLayout.LayoutParams(
+      (int)(44*getResources().getDisplayMetrics().density),
+      (int)(44*getResources().getDisplayMetrics().density));
+  lp.topMargin=(int)(20*getResources().getDisplayMetrics().density);
+  root.addView(loading,lp);
+  mainHandler.postDelayed(()->{if(!fullScreenActive)finishOpeningScreen();},6500L);""")
 # Existing cache remains valid for an eligible future transition, never reused after show.
 p.write_text(s,encoding="utf-8")
 g=Path("app/build.gradle")
