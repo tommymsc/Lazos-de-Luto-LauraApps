@@ -164,7 +164,7 @@ jobs:
           python3 scripts/release_v2312_efficiency.py
           grep -q 'versionCode 33' app/build.gradle
           grep -q 'Interstitial cache expired' app/src/main/java/gratis/lazosdeluto/MainActivity.java
-          grep -q 'firstAdSession' app/src/main/java/gratis/lazosdeluto/MainActivity.java
+          grep -q 'loading.setIndeterminateTintList' app/src/main/java/gratis/lazosdeluto/MainActivity.java
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
