@@ -159,6 +159,12 @@ jobs:
           python3 scripts/release_v2311_ads.py
           grep -q 'versionCode 32' app/build.gradle
           grep -q 'INTERSTITIAL_ACTIONS=3' app/src/main/java/gratis/lazosdeluto/MainActivity.java
+      - name: Apply 2.3.12 ad efficiency candidate
+        run: |
+          python3 scripts/release_v2312_efficiency.py
+          grep -q 'versionCode 33' app/build.gradle
+          grep -q 'Interstitial cache expired' app/src/main/java/gratis/lazosdeluto/MainActivity.java
+          grep -q 'firstAdSession' app/src/main/java/gratis/lazosdeluto/MainActivity.java
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -185,9 +191,9 @@ jobs:
         run: |
           grep -q 'minSdk 23' app/build.gradle
           grep -q 'targetSdk 36' app/build.gradle
-          grep -q 'versionCode 32' app/build.gradle
+          grep -q 'versionCode 33' app/build.gradle
           grep -q 'androidx.startup:startup-runtime:1.2.0' app/build.gradle
-          grep -q "versionName '2.3.11'" app/build.gradle
+          grep -q "versionName '2.3.12'" app/build.gradle
           grep -q 'android.hardware.touchscreen.*required="false"' app/src/main/AndroidManifest.xml
           grep -q 'android.hardware.faketouch.*required="false"' app/src/main/AndroidManifest.xml
           grep -q 'android.hardware.screen.portrait.*required="false"' app/src/main/AndroidManifest.xml
@@ -220,7 +226,7 @@ jobs:
       - name: Upload APK 50
         uses: actions/upload-artifact@v4
         with:
-          name: Lazos-de-Luto-2.3.11-CODIGO32-APK-PRUEBA-50
+          name: Lazos-de-Luto-2.3.12-CODIGO33-APK-PRUEBA-50
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
       - name: Configure release signing (when upload key secrets are provided)
@@ -243,7 +249,7 @@ jobs:
       - name: Preserve R8 mapping
         uses: actions/upload-artifact@v4
         with:
-          name: Lazos-2.3.11-CODIGO32-R8-MAPPING
+          name: Lazos-2.3.12-CODIGO33-R8-MAPPING
           path: app/build/outputs/mapping/release/
           if-no-files-found: error
       - name: Enable KVM group permissions
@@ -265,7 +271,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Lazos-2.3.11-CODIGO32-startup-smoke
+          name: Lazos-2.3.12-CODIGO33-startup-smoke
           path: startup-smoke/
           if-no-files-found: warn
       - name: Inspect release AAB content
@@ -279,13 +285,13 @@ jobs:
         if: steps.signing.outputs.signed == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: Lazos-de-Luto-2.3.11-CODIGO32-AAB-FIRMADO
+          name: Lazos-de-Luto-2.3.12-CODIGO33-AAB-FIRMADO
           path: app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
       - name: Upload unsigned AAB (not Play uploadable)
         if: steps.signing.outputs.signed != 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: Lazos-de-Luto-2.3.11-CODIGO32-AAB-SIN-FIRMA
+          name: Lazos-de-Luto-2.3.12-CODIGO33-AAB-SIN-FIRMA
           path: app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
