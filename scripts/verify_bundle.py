@@ -10,8 +10,8 @@ with zipfile.ZipFile(bundle) as z:
     names=set(z.namelist())
     assert z.testzip() is None, "Corrupt entry in Android bundle"
     images=[n for n in names if n.startswith("base/assets/lazos/") and n.endswith(".jpg")]
-    assert len(images)==50, f"Expected 50 mourning JPGs; found {len(images)}"
-    assert len({z.read(n) for n in images})==50, "Found repeated JPEG payloads"
+    assert len(images)==69, f"Expected 69 mourning JPGs; found {len(images)}"
+    assert len({z.read(n) for n in images})==69, "Found repeated JPEG payloads"
     assert "base/manifest/AndroidManifest.xml" in names, "Bundle missing AndroidManifest.xml"
     assert any(n.startswith("base/dex/") and n.endswith(".dex") for n in names), "Missing DEX classes"
     native=[n for n in names if n.endswith(".so")]
@@ -19,4 +19,4 @@ with zipfile.ZipFile(bundle) as z:
         print("NOTICE: native libraries present; 16 KB compatibility needs verification:",native)
     else:
         print("No native .so libraries bundled.")
-print(f"Verified bundle: {bundle} ({bundle.stat().st_size:,} bytes), 50 distinct JPEG images, manifest, DEX.")
+print(f"Verified bundle: {bundle} ({bundle.stat().st_size:,} bytes), 69 distinct JPEG images, manifest, DEX.")
