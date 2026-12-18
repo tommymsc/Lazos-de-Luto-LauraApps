@@ -240,7 +240,14 @@ jobs:
           path: fragment-release-dependency-report.txt
           if-no-files-found: warn
       - name: Build debug APK (Google test ad IDs)
-        run: gradle --no-daemon --stacktrace assembleDebug
+        run: |
+          gradle --no-daemon --stacktrace assembleDebug
+          sdk="$ANDROID_HOME/build-tools/36.0.0"
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          "$sdk/apksigner" verify --verbose "$apk"
+          "$sdk/aapt" dump badging "$apk" > debug-info.txt
+          grep -F "package: name='lazosdeluto.gratis.prueba39'" debug-info.txt
+          grep -F "application-label:'Lazos Prueba'" debug-info.txt
       - name: Upload APK 69
         uses: actions/upload-artifact@v4
         with:

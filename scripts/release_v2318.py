@@ -42,3 +42,14 @@ for i in range(60,70):
     copyfile(f'updates/simple/{i}.jpg',root/f'assets/lazos/lazo_{i}.jpg')
 gradle=Path('app/build.gradle')
 gradle.write_text(gradle.read_text().replace('versionCode 38','versionCode 39').replace("versionName '2.3.17'","versionName '2.3.18'"))
+
+# Install this test build alongside production, including its file provider.
+gradle.write_text(gradle.read_text().replace("debug { buildConfigField", "debug { applicationIdSuffix '.prueba39'; buildConfigField"))
+manifest=root/'AndroidManifest.xml'
+manifest.write_text(manifest.read_text().replace('lazosdeluto.gratis.fileprovider','${applicationId}.fileprovider'))
+main.write_text(main.read_text().replace('"lazosdeluto.gratis.fileprovider"','getPackageName()+".fileprovider"'))
+debug=Path('app/src/debug')
+debug.mkdir(exist_ok=True)
+(debug/'AndroidManifest.xml').write_text('''<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+  <application android:label="Lazos Prueba" tools:replace="android:label"/>
+</manifest>''')
