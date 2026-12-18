@@ -1,4 +1,4 @@
-name: Build Lazos de Luto - 50 diseños
+name: Build Lazos de Luto - 59 diseños
 
 on:
   pull_request:
@@ -240,7 +240,7 @@ jobs:
           if-no-files-found: warn
       - name: Build debug APK (Google test ad IDs)
         run: gradle --no-daemon --stacktrace assembleDebug
-      - name: Upload APK 50
+      - name: Upload APK 59
         uses: actions/upload-artifact@v4
         with:
           name: Lazos-de-Luto-2.3.17-CODIGO38-APK-PRUEBA-59
